@@ -30,6 +30,13 @@ create table public.attendance_records (
   primary key (user_id, date)
 );
 
+-- Data API 권한. 2026-05-30 이후 새 프로젝트는 public 테이블 권한이 자동 부여되지 않으므로 명시한다.
+-- anon(비로그인)에는 아무 권한도 주지 않는다.
+grant select on public.profiles to authenticated;
+grant select on public.public_holidays to authenticated;
+grant select, insert, update, delete on public.user_holidays to authenticated;
+grant select, insert, update, delete on public.attendance_records to authenticated;
+
 alter table public.profiles           enable row level security;
 alter table public.public_holidays    enable row level security;
 alter table public.user_holidays      enable row level security;
