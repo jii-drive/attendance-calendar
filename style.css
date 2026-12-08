@@ -25,12 +25,12 @@ label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
 main { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; padding: 20px; }
 .cal-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .cal-nav h2 { margin: 0; font-size: 20px; min-width: 140px; text-align: center; }
-.cal-weekdays, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-weekdays, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .cal-weekdays span { text-align: center; font-size: 13px; color: var(--muted); }
 .cal-weekdays .sun { color: var(--red); }
 .cal-weekdays .sat { color: var(--blue); }
 
-.cell { min-height: 84px; padding: 6px; background: #fff; border: 1px solid var(--border); border-radius: 6px;
+.cell { min-width: 0; overflow: hidden; min-height: 84px; padding: 6px; background: #fff; border: 1px solid var(--border); border-radius: 6px;
         display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; font-size: 12px; }
 button.cell:hover { background: #f1f3f4; }
 .cell.empty { background: transparent; border: none; }
@@ -76,3 +76,8 @@ button.cell:hover { background: #f1f3f4; }
 .status-menu button:hover, .status-menu button:focus { background: #f1f3f4; outline: none; }
 .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #202124; color: #fff;
          padding: 10px 16px; border-radius: 6px; font-size: 14px; }
+
+@media (max-width: 900px) {
+  main { grid-template-columns: minmax(0, 1fr); }
+  .topbar h1 { font-size: 16px; }
+}
