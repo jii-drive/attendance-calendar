@@ -25,6 +25,7 @@
 |---|---|---|
 | `index.html` | 화면 마크업, 스크립트 로드 순서 | 아래 전부 |
 | `style.css` | 스타일 | 없음 |
+| `icons/` | 파비콘("80% 기준 스탬프" 시안: SVG + 32px PNG) · 홈 화면 아이콘(180px PNG) | 없음 |
 | `config.js` | Supabase URL, 공개 키(anon/publishable), 로그인용 이메일 도메인 | 없음 |
 | `calc.js` | 순수 계산 함수. DOM·네트워크 접근 없음. 브라우저 전역 `Calc` / Node `module.exports` | 없음 |
 | `ui/api.js` | Supabase 인증·데이터 읽기/쓰기 | supabase-js, `config.js` |
