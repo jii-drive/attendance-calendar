@@ -73,6 +73,38 @@
     return out;
   };
 
+  // --- 출석 판정: 80% 이상, 정수 비교로 부동소수 오차 방지 ---
+  Calc.judge = function (trainingDays, converted) {
+    return {
+      trainingDays,
+      converted,
+      rate: trainingDays === 0 ? null : (trainingDays - converted) / trainingDays,
+      ok: (trainingDays - converted) * 5 >= trainingDays * 4,
+      remainingAbsences: Math.floor(trainingDays / 5) - converted,
+    };
+  };
+
+  Calc.periodStats = function (period, records, holidays) {
+    const days = Calc.trainingDaysBetween(period.start, period.end, holidays);
+    const counts = { absent: 0, late: 0, early: 0, leave: 0 };
+    for (const k of days) {
+      const s = records[k];
+      if (s && Object.prototype.hasOwnProperty.call(counts, s)) counts[s]++;
+    }
+    const lateEarly = counts.late + counts.early;
+    const converted = counts.absent + Math.floor(lateEarly / 3);
+    return Object.assign({}, period, counts, Calc.judge(days.length, converted),
+      { lateUntilNext: 3 - (lateEarly % 3) });
+  };
+
+  Calc.courseStats = function (course, holidays) {
+    const periods = Calc.unitPeriods(course.courseStart, course.courseEnd)
+      .map((p) => Calc.periodStats(p, course.records, holidays));
+    const total = periods.reduce((sum, p) => sum + p.trainingDays, 0);
+    const converted = periods.reduce((sum, p) => sum + p.converted, 0);
+    return Object.assign({ periods }, Calc.judge(total, converted));
+  };
+
   // --- exports ---
   if (typeof module === 'object' && module.exports) module.exports = Calc;
   else root.Calc = Calc;
