@@ -138,6 +138,7 @@
       $('auth').hidden = loggedIn;
       $('settings').hidden = !showSettings;
       $('main').hidden = !configured || showSettings;
+      $('cert-strip').hidden = !configured || showSettings;
       $('btn-settings').hidden = !configured;
       $('btn-logout').hidden = !loggedIn;
       $('btn-close-settings').hidden = !configured;
@@ -166,10 +167,12 @@
         overdrawn: leave.overdrawn,
         onPick: (date, status) => this.setStatus(date, status),
       });
+      SummaryView.renderStrip($('cert-strip'), { profile: p, course: stats });
       SummaryView.render($('summary'), {
         course: stats,
         leave,
         upcoming: Calc.upcomingHolidays(course, holidays, this.today),
+        userHolidays: this.data.userHolidays,
         today: this.today,
       });
     },

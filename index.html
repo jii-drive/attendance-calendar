@@ -2,85 +2,133 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FAF8F4">
   <title>교육 출결 달력</title>
+  <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="topbar">
-    <h1>교육 출결 달력</h1>
-    <span id="user-name" class="user-name"></span>
-    <button id="btn-settings" type="button" hidden>설정</button>
-    <button id="btn-logout" type="button" hidden>로그아웃</button>
-  </header>
+  <div class="page">
+    <div class="frame">
+      <div class="frame-inner">
 
-  <section id="auth" class="panel" hidden>
-    <h2 id="auth-title">로그인</h2>
-    <form id="auth-form">
-      <label>아이디
-        <input id="in-login" autocomplete="username" required pattern="[a-z0-9_]{3,20}"
-               title="영문 소문자, 숫자, 밑줄(_) 3~20자">
-      </label>
-      <label id="name-row" hidden>이름
-        <input id="in-name" maxlength="30" autocomplete="name">
-      </label>
-      <label>비밀번호
-        <input id="in-password" type="password" autocomplete="current-password" required minlength="6">
-      </label>
-      <button id="auth-submit" type="submit">로그인</button>
-      <p id="auth-error" class="error" role="alert"></p>
-    </form>
-    <button id="auth-toggle" type="button" class="link">처음이신가요? 회원가입</button>
-  </section>
+        <header class="topbar">
+          <div class="brand">
+            <div class="seal" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3">
+                <circle cx="12" cy="12" r="9"></circle>
+                <circle cx="12" cy="12" r="6.2" stroke-dasharray="2 1.5"></circle>
+                <path d="M9.2 12.2l1.9 1.9 3.8-4.1" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"></path>
+              </svg>
+            </div>
+            <div>
+              <span class="eyebrow">Certificate of Attendance</span>
+              <h1>교육 출결 달력</h1>
+            </div>
+          </div>
+          <div class="top-actions">
+            <span id="user-name" class="user-name"></span>
+            <button id="btn-settings" type="button" hidden>설정</button>
+            <button id="btn-logout" type="button" hidden>로그아웃</button>
+          </div>
+        </header>
 
-  <section id="settings" class="panel" hidden>
-    <h2>설정</h2>
-    <form id="course-form">
-      <label>개강일 <input id="in-start" type="date" required></label>
-      <label>종강일 <input id="in-end" type="date" required></label>
-      <button type="submit">과정 기간 저장</button>
-      <p id="course-error" class="error" role="alert"></p>
-    </form>
+        <section id="cert-strip" class="cert-strip" hidden></section>
 
-    <h3>내 휴일</h3>
-    <p class="muted">기관 휴강일 등 나에게만 적용할 휴일입니다. 법정공휴일은 관리자가 관리합니다.</p>
-    <form id="holiday-form" class="row">
-      <input id="in-hday" type="date" required aria-label="날짜">
-      <input id="in-hname" required maxlength="30" placeholder="이름 (예: 기관 휴강)" aria-label="이름">
-      <button type="submit">추가</button>
-    </form>
-    <ul id="user-holiday-list" class="holiday-list"></ul>
+        <section id="auth" class="panel" hidden>
+          <span class="eyebrow">Sign in</span>
+          <h2 id="auth-title">로그인</h2>
+          <form id="auth-form">
+            <label>아이디
+              <input id="in-login" autocomplete="username" autocapitalize="none" spellcheck="false" required
+                     pattern="[a-z0-9_]{3,20}" title="영문 소문자, 숫자, 밑줄(_) 3~20자">
+            </label>
+            <label id="name-row" hidden>이름
+              <input id="in-name" maxlength="30" autocomplete="name">
+            </label>
+            <label>비밀번호
+              <input id="in-password" type="password" autocomplete="current-password" required minlength="6">
+            </label>
+            <button id="auth-submit" type="submit" class="primary">로그인</button>
+            <p id="auth-error" class="error" role="alert"></p>
+          </form>
+          <button id="auth-toggle" type="button" class="link">처음이신가요? 회원가입</button>
+        </section>
 
-    <h3>백업</h3>
-    <button id="btn-export" type="button">내 데이터 JSON 내보내기</button>
+        <section id="settings" class="panel" hidden>
+          <span class="eyebrow">Settings</span>
+          <h2>설정</h2>
+          <form id="course-form">
+            <div class="field-row">
+              <label>개강일 <input id="in-start" type="date" required></label>
+              <label>종강일 <input id="in-end" type="date" required></label>
+            </div>
+            <button type="submit" class="primary">과정 기간 저장</button>
+            <p id="course-error" class="error" role="alert"></p>
+          </form>
 
-    <p><button id="btn-close-settings" type="button">닫기</button></p>
-  </section>
+          <h3>내 휴일</h3>
+          <p class="muted">기관 휴강일 등 나에게만 적용할 휴일입니다. 법정공휴일은 관리자가 관리합니다.</p>
+          <form id="holiday-form" class="inline-form">
+            <input id="in-hday" type="date" required aria-label="날짜">
+            <input id="in-hname" required maxlength="30" placeholder="이름 (예: 기관 휴강)" aria-label="이름">
+            <button type="submit">추가</button>
+          </form>
+          <ul id="user-holiday-list" class="holiday-list"></ul>
 
-  <main id="main" hidden>
-    <section class="calendar-pane">
-      <div class="cal-nav">
-        <button id="btn-prev" type="button" aria-label="이전 달">‹</button>
-        <h2 id="cal-title"></h2>
-        <button id="btn-next" type="button" aria-label="다음 달">›</button>
-        <button id="btn-today" type="button">오늘</button>
+          <h3>백업</h3>
+          <button id="btn-export" type="button">내 데이터 JSON 내보내기</button>
+
+          <div class="panel-footer">
+            <button id="btn-close-settings" type="button">닫기</button>
+          </div>
+        </section>
+
+        <main id="main" hidden>
+          <section class="calendar-pane">
+            <div class="cal-nav">
+              <div class="month">
+                <button id="btn-prev" type="button" class="icon-btn" aria-label="이전 달">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+                </button>
+                <h2 id="cal-title" class="tnum"></h2>
+                <button id="btn-next" type="button" class="icon-btn" aria-label="다음 달">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+                </button>
+              </div>
+              <button id="btn-today" type="button">오늘</button>
+            </div>
+            <div class="cal-weekdays" aria-hidden="true">
+              <span class="sun"><span class="en">SUN · </span>일</span>
+              <span><span class="en">MON · </span>월</span>
+              <span><span class="en">TUE · </span>화</span>
+              <span><span class="en">WED · </span>수</span>
+              <span><span class="en">THU · </span>목</span>
+              <span><span class="en">FRI · </span>금</span>
+              <span><span class="en">SAT · </span>토</span>
+            </div>
+            <div id="cal-grid" class="cal-grid"></div>
+            <div class="legend">
+              <div class="legend-items">
+                <span><i class="dot absent"></i>결석</span>
+                <span><i class="dot late"></i>지각</span>
+                <span><i class="dot early"></i>조퇴</span>
+                <span><i class="dot leave"></i>연차</span>
+                <span class="legend-red">법정공휴일</span>
+                <span class="legend-mine">내 휴일</span>
+              </div>
+              <span class="hint">훈련일을 눌러 출결 상태 변경</span>
+            </div>
+          </section>
+          <aside id="summary" class="ledger"></aside>
+        </main>
+
       </div>
-      <div class="cal-weekdays">
-        <span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span>
-      </div>
-      <div id="cal-grid" class="cal-grid"></div>
-      <div class="legend">
-        <span><i class="badge absent">결석</i></span>
-        <span><i class="badge late">지각</i></span>
-        <span><i class="badge early">조퇴</i></span>
-        <span><i class="badge leave">연차</i></span>
-        <span class="legend-red">법정공휴일</span>
-        <span class="legend-purple">내 휴일</span>
-      </div>
-    </section>
-    <aside id="summary" class="summary-pane"></aside>
-  </main>
+    </div>
+  </div>
 
+  <div id="menu-backdrop" class="menu-backdrop" hidden></div>
   <div id="status-menu" class="status-menu" role="menu" hidden></div>
   <div id="toast" class="toast" role="status" hidden></div>
 
