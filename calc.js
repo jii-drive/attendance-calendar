@@ -105,6 +105,37 @@
     return Object.assign({ periods }, Calc.judge(total, converted));
   };
 
+  // --- 연차: 부분 기간이 아닌 단위기간이 끝난 다음 날 1일 적립 ---
+  Calc.leaveSummary = function (course, holidays, today) {
+    const full = Calc.unitPeriods(course.courseStart, course.courseEnd).filter((p) => !p.partial);
+    const earnedAsOf = (key) => full.filter((p) => p.end < key).length;
+    const dates = Object.keys(course.records)
+      .filter((k) => course.records[k] === 'leave'
+        && k >= course.courseStart && k <= course.courseEnd
+        && Calc.isWorkday(k, holidays))
+      .sort();
+    const used = dates.filter((k) => k <= today).length;
+    const earned = earnedAsOf(today);
+    return {
+      earned,
+      totalEarnable: full.length,
+      used,
+      planned: dates.length - used,
+      remaining: earned - used,
+      overdrawn: dates.filter((k, i) => earnedAsOf(k) < i + 1),
+    };
+  };
+
+  // --- 다가오는 평일 빨간날 (오늘 ~ 종강일) ---
+  Calc.upcomingHolidays = function (course, holidays, today, limit = 5) {
+    return Object.keys(holidays)
+      .filter((k) => k >= today && k >= course.courseStart && k <= course.courseEnd)
+      .filter((k) => { const w = Calc.dayOfWeek(k); return w !== 0 && w !== 6; })
+      .sort()
+      .slice(0, limit)
+      .map((k) => ({ date: k, name: holidays[k] }));
+  };
+
   // --- exports ---
   if (typeof module === 'object' && module.exports) module.exports = Calc;
   else root.Calc = Calc;
