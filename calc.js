@@ -46,6 +46,20 @@
     return Calc.toKey(now.getFullYear(), now.getMonth() + 1, now.getDate());
   };
 
+  // --- 휴일과 훈련일 ---
+  Calc.mergeHolidays = function (publicHolidays, userHolidays) {
+    return Object.assign({}, publicHolidays || {}, userHolidays || {});
+  };
+
+  Calc.isWorkday = function (key, holidays) {
+    const w = Calc.dayOfWeek(key);
+    return w !== 0 && w !== 6 && !holidays[key];
+  };
+
+  Calc.trainingDaysBetween = function (start, end, holidays) {
+    return Calc.eachDay(start, end).filter((k) => Calc.isWorkday(k, holidays));
+  };
+
   // --- exports ---
   if (typeof module === 'object' && module.exports) module.exports = Calc;
   else root.Calc = Calc;
