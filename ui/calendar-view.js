@@ -18,9 +18,9 @@
     return s;
   }
 
-  // ctx: { course, publicHolidays, userHolidays, holidays, view: {y, m}, today, periods, overdrawn, onPick(date, status) }
+  // ctx: { course, publicHolidays, userHolidays, holidayKinds, holidays, view: {y, m}, today, periods, overdrawn, onPick(date, status) }
   function render(ctx) {
-    const { course, userHolidays, holidays, view, today, periods, overdrawn, onPick } = ctx;
+    const { course, userHolidays, holidayKinds, holidays, view, today, periods, overdrawn, onPick } = ctx;
     $('cal-title').textContent = `${view.y}년 ${view.m}월`;
     const grid = $('cal-grid');
     grid.replaceChildren();
@@ -42,6 +42,7 @@
       if (workday) cell.type = 'button';
       if (!inCourse) cell.classList.add('outside');
       if (userHolidays[key]) cell.classList.add('mine');
+      else if (holidayKinds[key] === 'institution') cell.classList.add('inst');
       else if (dow === 0 || holidays[key]) cell.classList.add('red');
       else if (dow === 6) cell.classList.add('sat');
       if (key === today) cell.classList.add('today');

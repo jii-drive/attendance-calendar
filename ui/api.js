@@ -41,15 +41,20 @@
 
   async function loadAll(userId) {
     const [profile, pub, mine, recs] = await Promise.all([
-      client.from('profiles').select('login_id, name, course_start, course_end').eq('user_id', userId).single(),
-      client.from('public_holidays').select('date, name'),
+      client.from('profiles').select('login_id, name, course_start, course_end, is_admin').eq('user_id', userId).single(),
+      client.from('public_holidays').select('date, name, kind'),
       client.from('user_holidays').select('date, name').eq('user_id', userId),
       client.from('attendance_records').select('date, status').eq('user_id', userId),
     ]);
     const p = check(profile);
+    const pubRows = check(pub);
     return {
-      profile: { loginId: p.login_id, name: p.name, courseStart: p.course_start, courseEnd: p.course_end },
-      publicHolidays: toMap(check(pub), 'name'),
+      profile: {
+        loginId: p.login_id, name: p.name, courseStart: p.course_start, courseEnd: p.course_end,
+        isAdmin: Boolean(p.is_admin),
+      },
+      publicHolidays: toMap(pubRows, 'name'),
+      holidayKinds: toMap(pubRows, 'kind'),
       userHolidays: toMap(check(mine), 'name'),
       records: toMap(check(recs), 'status'),
     };
@@ -79,8 +84,29 @@
     check(await client.from('user_holidays').delete().eq('user_id', userId).eq('date', date));
   }
 
+  // 관리자 전용: 모든 수강생에게 공통 적용되는 기관 휴일 (RLS가 관리자·institution 종류만 허용)
+  async function addInstitutionHoliday(date, name) {
+    check(await client.from('public_holidays').insert({ date, name, kind: 'institution' }));
+  }
+
+  async function deleteInstitutionHoliday(date) {
+    check(await client.from('public_holidays').delete().eq('date', date).eq('kind', 'institution'));
+  }
+
+  // 공통 휴일이 추가·삭제되면 onChange 호출. 반환값을 unsubscribe에 넘겨 해제한다.
+  function subscribeHolidayChanges(onChange) {
+    return client.channel('public-holidays')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'public_holidays' }, onChange)
+      .subscribe();
+  }
+
+  function unsubscribe(channel) {
+    if (channel) client.removeChannel(channel);
+  }
+
   root.Api = {
     LOGIN_ID_RE, client, signUp, signIn, signOut, currentUserId,
     loadAll, saveCourse, setRecord, addUserHoliday, deleteUserHoliday,
+    addInstitutionHoliday, deleteInstitutionHoliday, subscribeHolidayChanges, unsubscribe,
   };
 })(window);

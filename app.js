@@ -18,6 +18,9 @@
     today: Calc.todayKey(),
     view: null,
     settingsOpen: false,
+    channel: null,          // 공통 휴일 실시간 구독
+    lastLoadedAt: 0,
+    suppressBannerUntil: 0, // 관리자 본인 변경 직후에는 알림을 띄우지 않는다
 
     async start() {
       try {
@@ -32,10 +35,36 @@
     async reload() {
       try {
         this.data = await Api.loadAll(this.userId);
+        this.lastLoadedAt = Date.now();
+        $('update-banner').hidden = true;
+        this.watchHolidays();
       } catch (e) {
         showToast(`데이터를 불러오지 못했습니다: ${e.message}`);
       }
       this.render();
+    },
+
+    // 공통 휴일이 바뀌면 상단에 알림 띠를 띄운다
+    watchHolidays() {
+      if (this.channel) return;
+      this.channel = Api.subscribeHolidayChanges(() => {
+        if (!this.data || Date.now() < this.suppressBannerUntil) return;
+        $('update-banner').hidden = false;
+      });
+    },
+
+    // 다른 창에 있다가 돌아오면 최신 데이터를 조용히 다시 불러온다
+    async refreshOnReturn() {
+      const t = Calc.todayKey();
+      if (t !== this.today) { this.today = t; this.view = null; }
+      if (this.refreshing) return;
+      this.refreshing = true;
+      try {
+        if (this.userId && this.data && Date.now() - this.lastLoadedAt > 30 * 1000) await this.reload();
+        else this.render();
+      } finally {
+        this.refreshing = false;
+      }
     },
 
     async signIn(loginId, password) {
@@ -57,6 +86,9 @@
     },
 
     async signOut() {
+      Api.unsubscribe(this.channel);
+      this.channel = null;
+      $('update-banner').hidden = true;
       try { await Api.signOut(); } catch (e) { showToast(`로그아웃 오류: ${e.message}`); }
       this.userId = null;
       this.data = null;
@@ -100,6 +132,24 @@
       return this.persist(
         (d) => { delete d.userHolidays[date]; },
         () => Api.deleteUserHoliday(this.userId, date));
+    },
+
+    addInstitutionHoliday(date, name) {
+      if (this.data.publicHolidays[date]) {
+        showToast(`${date}에는 이미 공통 휴일(${this.data.publicHolidays[date]})이 있습니다.`);
+        return Promise.resolve();
+      }
+      this.suppressBannerUntil = Date.now() + 5000;
+      return this.persist(
+        (d) => { d.publicHolidays[date] = name; d.holidayKinds[date] = 'institution'; },
+        () => Api.addInstitutionHoliday(date, name));
+    },
+
+    deleteInstitutionHoliday(date) {
+      this.suppressBannerUntil = Date.now() + 5000;
+      return this.persist(
+        (d) => { delete d.publicHolidays[date]; delete d.holidayKinds[date]; },
+        () => Api.deleteInstitutionHoliday(date));
     },
 
     exportBackup() {
@@ -160,6 +210,7 @@
         course,
         publicHolidays: this.data.publicHolidays,
         userHolidays: this.data.userHolidays,
+        holidayKinds: this.data.holidayKinds,
         holidays,
         view: this.view,
         today: this.today,
@@ -173,6 +224,7 @@
         leave,
         upcoming: Calc.upcomingHolidays(course, holidays, this.today),
         userHolidays: this.data.userHolidays,
+        holidayKinds: this.data.holidayKinds,
         today: this.today,
       });
     },
@@ -186,6 +238,8 @@
     saveCourse: (s, e) => app.saveCourse(s, e),
     addUserHoliday: (d, n) => app.addUserHoliday(d, n),
     deleteUserHoliday: (d) => app.deleteUserHoliday(d),
+    addInstitutionHoliday: (d, n) => app.addInstitutionHoliday(d, n),
+    deleteInstitutionHoliday: (d) => app.deleteInstitutionHoliday(d),
     exportBackup: () => app.exportBackup(),
     close: () => { app.settingsOpen = false; app.render(); },
   });
@@ -195,11 +249,12 @@
   $('btn-settings').addEventListener('click', () => { app.settingsOpen = true; app.render(); });
   $('btn-logout').addEventListener('click', () => app.signOut());
 
-  // 창을 켜둔 채 날짜가 바뀌면 오늘 기준 값을 다시 계산
-  window.addEventListener('focus', () => {
-    const t = Calc.todayKey();
-    if (t !== app.today) { app.today = t; app.render(); }
+  $('btn-apply-update').addEventListener('click', () => app.reload());
+  // 창으로 돌아오면 날짜와 데이터를 갱신
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') app.refreshOnReturn();
   });
+  window.addEventListener('focus', () => app.refreshOnReturn());
 
   window.app = app; // 디버깅용
   app.start();

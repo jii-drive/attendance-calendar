@@ -36,8 +36,8 @@
       <div class="status-pill ${tone(course.ok)}">${course.ok ? '수료 출석 기준 충족' : '수료 출석 기준 미달'}</div>`;
   }
 
-  // ctx: { course: Calc.courseStats, leave: Calc.leaveSummary, upcoming: Calc.upcomingHolidays, userHolidays, today }
-  function render(el, { course, leave, upcoming, userHolidays, today }) {
+  // ctx: { course: Calc.courseStats, leave: Calc.leaveSummary, upcoming: Calc.upcomingHolidays, userHolidays, holidayKinds, today }
+  function render(el, { course, leave, upcoming, userHolidays, holidayKinds, today }) {
     const prev = el.querySelector('details');
     const wasOpen = Boolean(prev && prev.open);
     const cur = currentPeriod(course.periods, today);
@@ -53,7 +53,7 @@
     const upcomingHtml = upcoming.length
       ? `<ul class="holiday-rows">${upcoming.map((h) => `
           <li><span class="date tnum">${esc(h.date)}</span>
-          <span class="${userHolidays[h.date] ? 'mine' : ''}">${esc(h.name)}</span></li>`).join('')}</ul>`
+          <span class="${userHolidays[h.date] ? 'mine' : holidayKinds[h.date] === 'institution' ? 'inst' : ''}">${esc(h.name)}</span></li>`).join('')}</ul>`
       : '<p class="muted">남은 빨간날이 없습니다.</p>';
 
     el.innerHTML = `

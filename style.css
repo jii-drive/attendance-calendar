@@ -20,6 +20,8 @@
   --leave-soft: #EAF2EE;
   --mine: #5B3E8F;
   --mine-soft: #F2EEF9;
+  --inst: #2E4A62;
+  --inst-soft: #EAF0F5;
   --font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
 }
 
@@ -133,7 +135,8 @@ button.cell:hover { background: var(--paper-subtle); color: var(--ink); border-c
 .cell.sat .num { color: var(--ink-muted); }
 .cell.red .num, .cell.red .hname { color: var(--absent); }
 .cell.mine .num, .cell.mine .hname { color: var(--mine); }
-.cell.mine .hname { font-weight: 500; }
+.cell.inst .num, .cell.inst .hname { color: var(--inst); }
+.cell.mine .hname, .cell.inst .hname { font-weight: 500; }
 .cell .hname { font-size: 11px; line-height: 1.25; }
 .cell .period { font-size: 10px; color: var(--ink-muted); }
 .today-tag { padding: 2px 6px; font-size: 9px; letter-spacing: .12em; background: var(--ink); color: var(--paper-card); }
@@ -156,6 +159,7 @@ button.cell:hover { background: var(--paper-subtle); color: var(--ink); border-c
 .legend-items { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .legend-red { color: var(--absent); }
 .legend-mine { color: var(--mine); }
+.legend-inst { color: var(--inst); }
 .legend .hint { font-size: 11px; color: var(--ink-faint); }
 
 /* --- 장부형 요약 --- */
@@ -180,6 +184,7 @@ button.cell:hover { background: var(--paper-subtle); color: var(--ink); border-c
 .holiday-rows li { display: flex; justify-content: space-between; gap: 12px; }
 .holiday-rows .date { color: var(--ink-muted); }
 .holiday-rows .mine { color: var(--mine); font-weight: 500; }
+.holiday-rows .inst { color: var(--inst); font-weight: 500; }
 .ledger details summary { display: flex; align-items: center; justify-content: space-between; cursor: pointer; list-style: none; font-size: 13px; font-weight: 600; }
 .ledger details summary::-webkit-details-marker { display: none; }
 .ledger details summary::after { content: ""; width: 7px; height: 7px; margin-right: 4px; border-right: 1.5px solid var(--ink-muted); border-bottom: 1.5px solid var(--ink-muted); transform: rotate(45deg); transition: transform .15s; }
@@ -210,6 +215,7 @@ button.cell:hover { background: var(--paper-subtle); color: var(--ink); border-c
 .holiday-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--rule); }
 .holiday-list li.muted { border-bottom: 0; }
 .holiday-list button { padding: 4px 10px; font-size: 11px; }
+.admin-tag { margin-left: 6px; padding: 1px 6px; font-size: 10px; font-weight: 600; letter-spacing: .04em; color: var(--inst); background: var(--inst-soft); border: 1px solid rgba(46, 74, 98, .3); vertical-align: 1px; }
 .panel-footer { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--rule); }
 
 /* --- 상태 메뉴 · 알림 --- */
@@ -230,6 +236,16 @@ button.cell:hover { background: var(--paper-subtle); color: var(--ink); border-c
   max-width: calc(100% - 32px); padding: 10px 16px; font-size: 13px;
   background: var(--ink); color: var(--paper-card);
 }
+
+/* --- 공통 휴일 변경 알림 --- */
+.update-banner {
+  position: sticky; top: 0; z-index: 45;
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 14px;
+  padding: 10px 16px; font-size: 13px;
+  background: var(--seal); color: var(--paper-card);
+}
+.update-banner button { border-color: rgba(255, 255, 255, .5); color: var(--paper-card); padding: 5px 12px; }
+.update-banner button:hover { border-color: var(--paper-card); color: var(--paper-card); background: rgba(255, 255, 255, .1); }
 
 /* --- 태블릿: 요약을 달력 아래 2열로 --- */
 @media (max-width: 1023px) {
@@ -272,9 +288,10 @@ button.cell:hover { background: var(--paper-subtle); color: var(--ink); border-c
   .cell-top { justify-content: center; }
   .cell .num { font-size: 14px; }
   .cell .hname, .cell .period, .today-tag { display: none; }
-  .cell.red::after, .cell.mine::after { content: ""; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+  .cell.red::after, .cell.mine::after, .cell.inst::after { content: ""; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
   .cell.red::after { color: var(--absent); }
   .cell.mine::after { color: var(--mine); }
+  .cell.inst::after { color: var(--inst); }
   .cell.overdrawn { outline-offset: -2px; }
   .badge { padding: 1px 5px; font-size: 10px; }
   .badge .full { display: none; }

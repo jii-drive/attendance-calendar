@@ -9,7 +9,8 @@
 ## 2. 테이블 만들기
 1. 왼쪽 메뉴 **SQL Editor**에서 새 쿼리를 열고 `supabase/schema.sql` 내용을 붙여넣어 **Run** 합니다.
 2. 새 쿼리에 `supabase/seed_holidays.sql`을 붙여넣어 **Run** 합니다.
-3. **Table Editor**에서 `public_holidays`에 7개 행이 보이면 성공입니다.
+3. 새 쿼리에 `supabase/migrations/002_admin_institution_holidays.sql`을 붙여넣어 **Run** 합니다(관리자·기관 휴일·실시간 알림).
+4. **Table Editor**에서 `public_holidays`에 7개 행이 보이면 성공입니다.
 
 ## 3. 이메일 확인 끄기
 이 앱은 아이디를 내부용 이메일로 바꿔 쓰므로 확인 메일을 보내면 안 됩니다.
@@ -22,10 +23,19 @@
    - 공개 키는 브라우저에 노출돼도 되는 키입니다. 데이터 보호는 RLS 정책이 합니다.
    - `service_role`/`sb_secret_...` 키는 **절대** 넣지 마세요.
 
-## 공휴일 관리 (관리자)
-- **추가**: Table Editor → `public_holidays` → **Insert row**. `date`(YYYY-MM-DD), `name`, `kind`(`legal`, `substitute`, `temporary` 중 하나)를 입력합니다.
-- **수정·삭제**: 같은 화면에서 행을 고치거나 지웁니다.
-- 변경 사항은 사용자가 앱을 새로고침하면 반영됩니다.
+## 관리자 지정
+SQL Editor에서 관리자로 지정할 계정의 아이디를 넣어 실행합니다.
+
+```sql
+update public.profiles set is_admin = true where login_id = '내아이디';
+```
+
+해제할 때는 `true`를 `false`로 바꿔 실행합니다. 관리자는 앱을 새로고침하면 설정 화면에 **기관 휴일** 칸이 보입니다.
+
+## 공통 휴일 관리
+- **기관 휴일(모든 수강생 공통)**: 관리자 계정으로 앱에 로그인 → **설정 → 기관 휴일**에서 추가·삭제합니다.
+- **법정공휴일·임시공휴일**: Table Editor → `public_holidays` → **Insert row**. `date`(YYYY-MM-DD), `name`, `kind`(`legal`, `substitute`, `temporary`)를 입력합니다. 앱에서는 수정할 수 없습니다.
+- 공통 휴일이 바뀌면 앱을 열어 둔 수강생 화면 상단에 "공통 휴일이 변경되었습니다 [반영하기]" 알림이 뜹니다. 다른 창에 있던 수강생은 앱으로 돌아올 때 자동으로 반영됩니다.
 
 ## 비밀번호를 잊은 사용자
 **Authentication → Users**에서 해당 사용자(`아이디@도메인`)를 찾아 비밀번호를 새로 지정하고 알려줍니다.
