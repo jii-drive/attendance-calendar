@@ -3,10 +3,10 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   const STATUS = {
-    absent: { label: '결석', short: '결' },
-    late: { label: '지각', short: '지' },
-    early: { label: '조퇴', short: '조' },
-    leave: { label: '연차', short: '연' },
+    absent: { label: '결석' },
+    late: { label: '지각' },
+    early: { label: '조퇴' },
+    leave: { label: '연차' },
   };
   const MENU_ITEMS = [['present', '출석'], ['absent', '결석'], ['late', '지각'], ['early', '조퇴'], ['leave', '연차']];
   const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
@@ -54,11 +54,13 @@
       if (key === today) top.append(span('today-tag', 'TODAY'));
       cell.append(top);
       if (holidays[key]) cell.append(span('hname', holidays[key]));
-      if (isPeriodStart) cell.append(span('period', `${periodStarts.get(key) + 1}기간 시작`));
+      if (isPeriodStart) {
+        const p = span('period', `${periodStarts.get(key) + 1}기간`);
+        p.append(span('period-suffix', ' 시작'));
+        cell.append(p);
+      }
       if (status) {
-        const b = span(`badge ${status}`);
-        b.append(span('full', STATUS[status].label), span('short', STATUS[status].short));
-        cell.append(b);
+        cell.append(span(`badge ${status}`, STATUS[status].label));
       }
       if (status === 'leave' && overdrawn.includes(key)) {
         cell.classList.add('overdrawn');

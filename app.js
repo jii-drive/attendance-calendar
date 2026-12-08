@@ -67,19 +67,19 @@
       }
     },
 
-    async signIn(loginId, password) {
-      await Api.signIn(loginId, password);
+    async signIn(loginId, password, remember) {
+      await Api.signIn(loginId, password, remember);
       this.userId = await Api.currentUserId();
       this.view = null;
       await this.reload();
     },
 
-    async signUp(loginId, name, password) {
+    async signUp(loginId, name, password, remember) {
       if (!Api.LOGIN_ID_RE.test(loginId)) throw new Error('아이디는 영문 소문자, 숫자, 밑줄(_) 3~20자입니다.');
       if (!name) throw new Error('이름을 입력하세요.');
-      await Api.signUp(loginId, name, password);
+      await Api.signUp(loginId, name, password, remember);
       this.userId = await Api.currentUserId();
-      if (!this.userId) await Api.signIn(loginId, password);
+      if (!this.userId) await Api.signIn(loginId, password, remember);
       this.userId = await Api.currentUserId();
       this.view = null;
       await this.reload();
@@ -180,20 +180,41 @@
       this.render();
     },
 
+    // 상단: "수강생 이름 (아이디)" 과 개강일로 만든 증서 번호(No. 2026-1102)
+    renderUserMeta(loggedIn) {
+      const meta = $('user-meta');
+      meta.replaceChildren();
+      $('cert-no').textContent = '';
+      if (!loggedIn) return;
+      const p = this.data.profile;
+      const span = (cls, text) => { const s = document.createElement('span'); s.className = cls; s.textContent = text; return s; };
+      meta.append(span('label', '수강생'), span('name', p.name), span('id', `(${p.loginId})`));
+      $('account-desc').textContent = `${p.name} (${p.loginId}) 계정으로 로그인되어 있습니다.`;
+      if (p.courseStart) $('cert-no').textContent = `No. ${p.courseStart.slice(0, 4)}-${p.courseStart.slice(5, 7)}${p.courseStart.slice(8, 10)}`;
+    },
+
     render() {
       const loggedIn = Boolean(this.userId && this.data);
       const configured = loggedIn && Boolean(this.data.profile.courseStart && this.data.profile.courseEnd);
       const showSettings = loggedIn && (!configured || this.settingsOpen);
 
-      $('auth').hidden = loggedIn;
+      const editing = configured && showSettings; // 과정이 설정된 뒤 설정 화면을 연 상태
+
+      $('auth-screen').hidden = loggedIn;
+      $('app-page').hidden = !loggedIn;
       $('settings').hidden = !showSettings;
       $('main').hidden = !configured || showSettings;
       $('cert-strip').hidden = !configured || showSettings;
       $('btn-settings').hidden = !configured;
+      $('btn-settings').classList.toggle('active', editing);
+      $('btn-settings').setAttribute('aria-pressed', String(editing));
+      $('btn-back').hidden = !editing;
       $('btn-logout').hidden = !loggedIn;
       $('btn-close-settings').hidden = !configured;
-      $('user-name').textContent = loggedIn ? `${this.data.profile.name} (${this.data.profile.loginId})` : '';
+      document.body.classList.toggle('settings-open', editing);
+      this.renderUserMeta(loggedIn);
       CalendarView.closeMenu();
+      DatePicker.close();
 
       if (!loggedIn) return;
       SettingsView.render(this.data);
@@ -231,8 +252,8 @@
   };
 
   AuthView.bind({
-    signIn: (id, pw) => app.signIn(id, pw),
-    signUp: (id, name, pw) => app.signUp(id, name, pw),
+    signIn: (id, pw, remember) => app.signIn(id, pw, remember),
+    signUp: (id, name, pw, remember) => app.signUp(id, name, pw, remember),
   });
   SettingsView.bind({
     saveCourse: (s, e) => app.saveCourse(s, e),
@@ -246,7 +267,12 @@
   $('btn-prev').addEventListener('click', () => app.shiftMonth(-1));
   $('btn-next').addEventListener('click', () => app.shiftMonth(1));
   $('btn-today').addEventListener('click', () => { app.view = null; app.render(); });
-  $('btn-settings').addEventListener('click', () => { app.settingsOpen = true; app.render(); });
+  $('btn-settings').addEventListener('click', () => {
+    app.settingsOpen = !app.settingsOpen;
+    if (app.settingsOpen) SettingsView.discardEdits(); // 저장하지 않고 닫았던 날짜는 버린다
+    app.render();
+  });
+  $('btn-back').addEventListener('click', () => { app.settingsOpen = false; app.render(); });
   $('btn-logout').addEventListener('click', () => app.signOut());
 
   $('btn-apply-update').addEventListener('click', () => app.reload());

@@ -17,6 +17,10 @@
   // 상단 띠: 과정 기간, 수료 기준, 전체 출석률, 충족 여부
   function renderStrip(el, { profile, course }) {
     el.innerHTML = `
+      <div class="cert-compact">
+        <span class="who">${esc(profile.name)} (${esc(profile.loginId)})</span>
+        <span class="value tnum">${esc(dotted(profile.courseStart))} — ${esc(dotted(profile.courseEnd))}</span>
+      </div>
       <div class="cert-facts">
         <div>
           <span class="eyebrow">Course Period</span>
@@ -69,7 +73,20 @@
           <dt>다음 결석까지</dt><dd class="tnum">지각·조퇴 ${cur.lateUntilNext}회</dd>
         </dl>
       </section>
-      <section>
+      <section class="duo">
+        <div class="duo-card">
+          <span class="k">전체 과정 출석률</span>
+          <strong class="tnum ${course.ok ? '' : 'bad'}">${pct(course.rate)}</strong>
+          <span class="s tnum">훈련 ${course.trainingDays}일 · 결석 가능 ${course.remainingAbsences}일</span>
+        </div>
+        <div class="duo-card">
+          <span class="k">잔여 연차</span>
+          <strong class="tnum ${tone(leave.remaining >= 0)}">${leave.remaining}일</strong>
+          <span class="s tnum">적립 ${leave.earned} · 사용 ${leave.used} · 예정 ${leave.planned}</span>
+        </div>
+        ${leave.overdrawn.length ? `<p class="warning">적립 전 사용: ${leave.overdrawn.map(esc).join(', ')}</p>` : ''}
+      </section>
+      <section class="wide-only">
         <div class="ledger-head">
           <h3>전체 과정</h3>
           <span class="tag ${tone(course.ok)}">${course.ok ? 'PASS · 80%+' : 'BELOW 80%'}</span>
@@ -80,7 +97,7 @@
           <dt>총 훈련일</dt><dd class="tnum">${course.trainingDays}일</dd>
         </dl>
       </section>
-      <section>
+      <section class="wide-only">
         <div class="ledger-head">
           <h3>연차 현황</h3>
           <span class="tnum strong ${tone(leave.remaining >= 0)}">잔여 ${leave.remaining}일</span>

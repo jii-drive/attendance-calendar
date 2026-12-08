@@ -2,7 +2,25 @@
 (function (root) {
   'use strict';
   const cfg = root.APP_CONFIG;
-  const client = root.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+
+  // 로그인 상태 유지: 켜면 세션 토큰을 localStorage(브라우저를 닫아도 유지),
+  // 끄면 sessionStorage(탭·브라우저를 닫으면 로그아웃)에 둔다. 비밀번호는 어디에도 저장하지 않는다.
+  const REMEMBER_KEY = 'attendance-calendar:remember';
+  function remembering() {
+    try { return localStorage.getItem(REMEMBER_KEY) !== '0'; } catch (e) { return true; }
+  }
+  function setRemember(on) {
+    try { localStorage.setItem(REMEMBER_KEY, on ? '1' : '0'); } catch (e) { /* 저장소 차단 시 기본값 */ }
+  }
+  const authStorage = {
+    getItem: (k) => (remembering() ? localStorage : sessionStorage).getItem(k),
+    setItem: (k, v) => (remembering() ? localStorage : sessionStorage).setItem(k, v),
+    removeItem: (k) => { localStorage.removeItem(k); sessionStorage.removeItem(k); },
+  };
+
+  const client = root.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, {
+    auth: { storage: authStorage, persistSession: true, autoRefreshToken: true },
+  });
 
   const LOGIN_ID_RE = /^[a-z0-9_]{3,20}$/;
   const toEmail = (loginId) => `${loginId}@${cfg.LOGIN_EMAIL_DOMAIN}`;
@@ -18,7 +36,8 @@
     return out;
   }
 
-  async function signUp(loginId, name, password) {
+  async function signUp(loginId, name, password, remember = true) {
+    setRemember(remember);
     check(await client.auth.signUp({
       email: toEmail(loginId),
       password,
@@ -26,7 +45,8 @@
     }));
   }
 
-  async function signIn(loginId, password) {
+  async function signIn(loginId, password, remember = true) {
+    setRemember(remember);
     check(await client.auth.signInWithPassword({ email: toEmail(loginId), password }));
   }
 
@@ -105,7 +125,7 @@
   }
 
   root.Api = {
-    LOGIN_ID_RE, client, signUp, signIn, signOut, currentUserId,
+    LOGIN_ID_RE, client, remembering, signUp, signIn, signOut, currentUserId,
     loadAll, saveCourse, setRecord, addUserHoliday, deleteUserHoliday,
     addInstitutionHoliday, deleteInstitutionHoliday, subscribeHolidayChanges, unsubscribe,
   };
