@@ -60,6 +60,19 @@
     return Calc.eachDay(start, end).filter((k) => Calc.isWorkday(k, holidays));
   };
 
+  // --- 단위기간: 개강일부터 1개월씩, 마지막은 종강일에서 잘림 ---
+  Calc.unitPeriods = function (courseStart, courseEnd) {
+    const out = [];
+    for (let i = 0; ; i++) {
+      const start = Calc.addMonthsClamped(courseStart, i);
+      if (start > courseEnd) break;
+      const naturalEnd = Calc.addDays(Calc.addMonthsClamped(courseStart, i + 1), -1);
+      const partial = naturalEnd > courseEnd;
+      out.push({ index: i, start, end: partial ? courseEnd : naturalEnd, partial });
+    }
+    return out;
+  };
+
   // --- exports ---
   if (typeof module === 'object' && module.exports) module.exports = Calc;
   else root.Calc = Calc;
