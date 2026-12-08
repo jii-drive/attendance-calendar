@@ -1,0 +1,9 @@
+{
+  "name": "attendance-calendar",
+  "version": "0.1.0",
+  "private": true,
+  "description": "교육 출결 달력 — 빨간날, 연차, 출석률 80% 계산",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\""
+  }
+}
