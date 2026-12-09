@@ -36,6 +36,7 @@
       try {
         this.data = await Api.loadAll(this.userId);
         this.lastLoadedAt = Date.now();
+        if (this.data.notesError) console.warn('메모를 불러오지 못했습니다:', this.data.notesError);
         $('update-banner').hidden = true;
         this.watchHolidays();
       } catch (e) {
@@ -57,7 +58,7 @@
     async refreshOnReturn() {
       const t = Calc.todayKey();
       if (t !== this.today) { this.today = t; this.view = null; }
-      if (this.refreshing) return;
+      if (this.refreshing || CalendarView.isEditing()) return; // 작성 중인 메모를 덮어쓰지 않는다
       this.refreshing = true;
       try {
         if (this.userId && this.data && Date.now() - this.lastLoadedAt > 30 * 1000) await this.reload();
@@ -114,6 +115,13 @@
         () => Api.setRecord(this.userId, date, status));
     },
 
+    setNote(date, body) {
+      const text = body.trim();
+      return this.persist(
+        (d) => { if (text) d.notes[date] = text; else delete d.notes[date]; },
+        () => Api.setNote(this.userId, date, text));
+    },
+
     saveCourse(start, end) {
       this.settingsOpen = false;
       this.view = null;
@@ -158,6 +166,7 @@
         profile: this.data.profile,
         userHolidays: this.data.userHolidays,
         records: this.data.records,
+        notes: this.data.notes,
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
@@ -213,7 +222,7 @@
       $('btn-close-settings').hidden = !configured;
       document.body.classList.toggle('settings-open', editing);
       this.renderUserMeta(loggedIn);
-      CalendarView.closeMenu();
+      CalendarView.closeMenu(true);
       DatePicker.close();
 
       if (!loggedIn) return;
@@ -237,7 +246,9 @@
         today: this.today,
         periods: stats.periods,
         overdrawn: leave.overdrawn,
+        notes: this.data.notes,
         onPick: (date, status) => this.setStatus(date, status),
+        onNote: (date, body) => this.setNote(date, body),
       });
       SummaryView.renderStrip($('cert-strip'), { profile: p, course: stats });
       SummaryView.render($('summary'), {

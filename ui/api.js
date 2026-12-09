@@ -60,11 +60,12 @@
   }
 
   async function loadAll(userId) {
-    const [profile, pub, mine, recs] = await Promise.all([
+    const [profile, pub, mine, recs, notes] = await Promise.all([
       client.from('profiles').select('login_id, name, course_start, course_end, is_admin').eq('user_id', userId).single(),
       client.from('public_holidays').select('date, name, kind'),
       client.from('user_holidays').select('date, name').eq('user_id', userId),
       client.from('attendance_records').select('date, status').eq('user_id', userId),
+      client.from('day_notes').select('date, body').eq('user_id', userId),
     ]);
     const p = check(profile);
     const pubRows = check(pub);
@@ -77,6 +78,9 @@
       holidayKinds: toMap(pubRows, 'kind'),
       userHolidays: toMap(check(mine), 'name'),
       records: toMap(check(recs), 'status'),
+      // 메모 테이블(003 마이그레이션)이 아직 없어도 출결 화면은 열리게 한다
+      notes: notes.error ? {} : toMap(notes.data, 'body'),
+      notesError: notes.error ? notes.error.message : null,
     };
   }
 
@@ -93,6 +97,16 @@
     } else {
       check(await client.from('attendance_records')
         .upsert({ user_id: userId, date, status, updated_at: new Date().toISOString() }));
+    }
+  }
+
+  // 메모: 내용이 있으면 저장, 비어 있으면 삭제 (하루 1개)
+  async function setNote(userId, date, body) {
+    if (!body) {
+      check(await client.from('day_notes').delete().eq('user_id', userId).eq('date', date));
+    } else {
+      check(await client.from('day_notes')
+        .upsert({ user_id: userId, date, body, updated_at: new Date().toISOString() }));
     }
   }
 
@@ -126,7 +140,7 @@
 
   root.Api = {
     LOGIN_ID_RE, client, remembering, signUp, signIn, signOut, currentUserId,
-    loadAll, saveCourse, setRecord, addUserHoliday, deleteUserHoliday,
+    loadAll, saveCourse, setRecord, setNote, addUserHoliday, deleteUserHoliday,
     addInstitutionHoliday, deleteInstitutionHoliday, subscribeHolidayChanges, unsubscribe,
   };
 })(window);

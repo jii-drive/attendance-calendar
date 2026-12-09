@@ -30,17 +30,28 @@ create table public.attendance_records (
   primary key (user_id, date)
 );
 
+-- 일자별 메모: 출결과 별개, 하루 1개 (003 마이그레이션과 같다)
+create table public.day_notes (
+  user_id    uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  date       date not null,
+  body       text not null check (char_length(body) between 1 and 500),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, date)
+);
+
 -- Data API 권한. 2026-05-30 이후 새 프로젝트는 public 테이블 권한이 자동 부여되지 않으므로 명시한다.
 -- anon(비로그인)에는 아무 권한도 주지 않는다.
 grant select on public.profiles to authenticated;
 grant select on public.public_holidays to authenticated;
 grant select, insert, update, delete on public.user_holidays to authenticated;
 grant select, insert, update, delete on public.attendance_records to authenticated;
+grant select, insert, update, delete on public.day_notes to authenticated;
 
 alter table public.profiles           enable row level security;
 alter table public.public_holidays    enable row level security;
 alter table public.user_holidays      enable row level security;
 alter table public.attendance_records enable row level security;
+alter table public.day_notes          enable row level security;
 
 -- profiles: 본인 행만 읽기, 과정 기간 컬럼만 수정. 행 생성은 아래 트리거가 한다.
 create policy profiles_select_own on public.profiles
@@ -55,11 +66,14 @@ grant update (course_start, course_end) on public.profiles to authenticated;
 create policy public_holidays_read on public.public_holidays
   for select to authenticated using (true);
 
--- user_holidays, attendance_records: 본인 행만
+-- user_holidays, attendance_records, day_notes: 본인 행만
 create policy user_holidays_own on public.user_holidays
   for all to authenticated
   using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 create policy attendance_records_own on public.attendance_records
+  for all to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+create policy day_notes_own on public.day_notes
   for all to authenticated
   using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 
