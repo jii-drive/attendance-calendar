@@ -253,6 +253,8 @@
       SummaryView.renderStrip($('cert-strip'), { profile: p, course: stats });
       SummaryView.render($('summary'), {
         course: stats,
+        profile: p,
+        view: this.view,
         leave,
         upcoming: Calc.upcomingHolidays(course, holidays, this.today),
         userHolidays: this.data.userHolidays,

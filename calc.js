@@ -84,25 +84,34 @@
     };
   };
 
-  Calc.periodStats = function (period, records, holidays) {
-    const days = Calc.trainingDaysBetween(period.start, period.end, holidays);
+  // 지각·조퇴 환산: 1회만 있어도 결석 1회, 3회마다 1회 (올림)
+  Calc.convertLateEarly = function (count) { return Math.ceil(count / 3); };
+
+  function countStatuses(days, records) {
     const counts = { absent: 0, late: 0, early: 0, leave: 0 };
     for (const k of days) {
       const s = records[k];
       if (s && Object.prototype.hasOwnProperty.call(counts, s)) counts[s]++;
     }
-    const lateEarly = counts.late + counts.early;
-    const converted = counts.absent + Math.floor(lateEarly / 3);
-    return Object.assign({}, period, counts, Calc.judge(days.length, converted),
-      { lateUntilNext: 3 - (lateEarly % 3) });
+    return counts;
+  }
+
+  // 단위기간 판정: 그 기간의 지각·조퇴만 모아 환산한다
+  Calc.periodStats = function (period, records, holidays) {
+    const days = Calc.trainingDaysBetween(period.start, period.end, holidays);
+    const counts = countStatuses(days, records);
+    const converted = counts.absent + Calc.convertLateEarly(counts.late + counts.early);
+    return Object.assign({}, period, counts, Calc.judge(days.length, converted));
   };
 
+  // 전체 과정: 과정 전체의 지각·조퇴를 합산해 한 번에 환산한다 (3월 조퇴 1 + 5월 조퇴 1 → 2회 → 결석 1)
   Calc.courseStats = function (course, holidays) {
     const periods = Calc.unitPeriods(course.courseStart, course.courseEnd)
       .map((p) => Calc.periodStats(p, course.records, holidays));
-    const total = periods.reduce((sum, p) => sum + p.trainingDays, 0);
-    const converted = periods.reduce((sum, p) => sum + p.converted, 0);
-    return Object.assign({ periods }, Calc.judge(total, converted));
+    const days = Calc.trainingDaysBetween(course.courseStart, course.courseEnd, holidays);
+    const counts = countStatuses(days, course.records);
+    const converted = counts.absent + Calc.convertLateEarly(counts.late + counts.early);
+    return Object.assign({ periods }, counts, Calc.judge(days.length, converted));
   };
 
   // --- 연차: 부분 기간이 아닌 단위기간이 끝난 다음 날 1일 적립 ---

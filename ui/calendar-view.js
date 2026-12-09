@@ -27,6 +27,7 @@
     const { course, userHolidays, holidayKinds, holidays, view, today, periods, overdrawn, notes, onPick, onNote } = ctx;
     $('cal-title').textContent = `${view.y}년 ${view.m}월`;
     const grid = $('cal-grid');
+    hidePeek();
     grid.replaceChildren();
 
     const lead = Calc.dayOfWeek(Calc.toKey(view.y, view.m, 1));
@@ -77,8 +78,9 @@
         cell.classList.add('overdrawn');
         tips.push('이 날짜까지 적립된 연차가 부족합니다');
       }
-      if (note) tips.push(`메모: ${firstLine(note)}`);
-      if (tips.length) cell.title = tips.join('\n');
+      // 메모가 있는 날은 브라우저 툴팁 대신 메모 카드를 띄운다(휴일·연차 경고도 카드에 함께)
+      if (note) bindPeek(cell, key, note, tips);
+      else if (tips.length) cell.title = tips.join('\n');
 
       const labels = [`${view.m}월 ${d}일 ${WEEK[dow]}요일`];
       if (holidays[key]) labels.push(holidays[key]);
@@ -95,6 +97,62 @@
       grid.append(cell);
     }
   }
+
+  // --- 메모 미리보기 카드: 마우스를 올리거나 키보드로 초점을 옮기면 날짜 칸 옆에 펼친다 ---
+  const canHover = window.matchMedia('(hover: hover) and (pointer: fine)');
+  let peek = null;
+  let peekTimer = null;
+  let peekCell = null;
+
+  function bindPeek(cell, key, note, tips) {
+    const open = (delay) => {
+      if (!canHover.matches && delay) return; // 터치 기기는 누르면 메뉴에서 본다
+      clearTimeout(peekTimer);
+      peekTimer = setTimeout(() => showPeek(cell, key, note, tips), delay);
+    };
+    cell.addEventListener('mouseenter', () => open(200));
+    cell.addEventListener('mouseleave', hidePeek);
+    cell.addEventListener('focus', () => { if (cell.matches(':focus-visible')) open(0); });
+    cell.addEventListener('blur', hidePeek);
+  }
+
+  function showPeek(cell, key, note, tips) {
+    if (!$('status-menu').hidden || !cell.isConnected) return; // 메뉴·편집기가 열려 있으면 띄우지 않는다
+    if (!peek) {
+      peek = document.createElement('div');
+      peek.className = 'note-peek';
+      peek.id = 'note-peek';
+      peek.setAttribute('role', 'tooltip');
+      document.body.append(peek);
+    }
+    peek.replaceChildren(span('peek-title', dayTitle(key, '메모')));
+    for (const t of tips) peek.append(span('peek-meta', t));
+    peek.append(span('peek-body', note));
+    peek.hidden = false;
+    peekCell = cell;
+    cell.setAttribute('aria-describedby', 'note-peek');
+
+    // 칸 오른쪽에 위쪽을 맞춰 놓고, 넘치면 왼쪽·위로 옮긴다
+    const r = cell.getBoundingClientRect();
+    const w = peek.offsetWidth;
+    const h = peek.offsetHeight;
+    const gap = 6;
+    let left = r.right + gap;
+    if (left + w > window.innerWidth - 8) left = r.left - w - gap;
+    if (left < 8) left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
+    let top = r.top;
+    if (top + h > window.innerHeight - 8) top = Math.max(8, window.innerHeight - h - 8);
+    peek.style.left = `${left}px`;
+    peek.style.top = `${top}px`;
+  }
+
+  function hidePeek() {
+    clearTimeout(peekTimer);
+    if (peek) peek.hidden = true;
+    if (peekCell) peekCell.removeAttribute('aria-describedby');
+    peekCell = null;
+  }
+  window.addEventListener('scroll', hidePeek, { passive: true });
 
   function dayTitle(key, suffix) {
     const { m, d } = Calc.parseKey(key);
@@ -190,6 +248,7 @@
   }
 
   function show(menu, anchor, width) {
+    hidePeek();
     const r = anchor.getBoundingClientRect();
     const left = Math.max(8, Math.min(r.left, window.innerWidth - width - 16));
     menu.style.left = `${left + window.scrollX}px`;

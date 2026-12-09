@@ -9,10 +9,17 @@
   function tone(ok) { return ok ? 'good' : 'bad'; }
   function dotted(key) { return key.replace(/-/g, '.'); }
 
-  function currentPeriod(periods, today) {
-    return periods.find((p) => today >= p.start && today <= p.end)
-      || (today < periods[0].start ? periods[0] : periods[periods.length - 1]);
+  // 달력이 보여주는 월의 단위기간: 오늘이 그 달이면 오늘의 기간, 아니면 그 달에 시작하는 기간
+  function periodForView(periods, view, today) {
+    const prefix = `${view.y}-${String(view.m).padStart(2, '0')}`;
+    const contains = (key) => periods.find((p) => key >= p.start && key <= p.end);
+    if (today.startsWith(prefix) && contains(today)) return contains(today);
+    return periods.find((p) => p.start.startsWith(prefix))
+      || contains(`${prefix}-01`)
+      || (prefix < periods[0].start ? periods[0] : periods[periods.length - 1]);
   }
+
+  const breakdown = (s) => `결석 ${s.absent} · 지각 ${s.late} · 조퇴 ${s.early}`;
 
   // 상단 띠: 과정 기간, 수료 기준, 전체 출석률, 충족 여부
   function renderStrip(el, { profile, course }) {
@@ -40,14 +47,17 @@
       <div class="status-pill ${tone(course.ok)}">${course.ok ? '수료 출석 기준 충족' : '수료 출석 기준 미달'}</div>`;
   }
 
-  // ctx: { course: Calc.courseStats, leave: Calc.leaveSummary, upcoming: Calc.upcomingHolidays, userHolidays, holidayKinds, today }
-  function render(el, { course, leave, upcoming, userHolidays, holidayKinds, today }) {
+  // ctx: { course: Calc.courseStats, profile, leave: Calc.leaveSummary, upcoming: Calc.upcomingHolidays, userHolidays,
+  //        holidayKinds, today, view: {y, m} }
+  function render(el, { course, profile, leave, upcoming, userHolidays, holidayKinds, today, view }) {
     const prev = el.querySelector('details');
     const wasOpen = Boolean(prev && prev.open);
-    const cur = currentPeriod(course.periods, today);
+    const cur = periodForView(course.periods, view, today);
+    const isNow = today >= cur.start && today <= cur.end;
+    const courseRange = `${dotted(profile.courseStart)} — ${dotted(profile.courseEnd)}`;
 
     const periodRows = course.periods.map((p) => `
-      <tr>
+      <tr${p.index === cur.index ? ' class="shown"' : ''}>
         <td class="tnum">${p.index + 1}</td>
         <td class="tnum">${esc(p.start.slice(5))}~${esc(p.end.slice(5))}${p.partial ? ' (부분)' : ''}</td>
         <td class="r tnum ${tone(p.ok)}">${pct(p.rate)}</td>
@@ -63,21 +73,20 @@
     el.innerHTML = `
       <section>
         <div class="ledger-head tight">
-          <h3>이번 단위기간 (${cur.index + 1}기간)</h3>
+          <h3>${cur.index + 1}기간 출석률${isNow ? ' <span class="now-tag">진행 중</span>' : ''}</h3>
           <span class="big-rate tnum ${tone(cur.ok)}">${pct(cur.rate)}</span>
         </div>
-        <p class="range tnum">${esc(cur.start)} ~ ${esc(cur.end)}${cur.partial ? ' · 부분 기간' : ''}</p>
+        <p class="range tnum">${esc(dotted(cur.start))} — ${esc(dotted(cur.end))} · 훈련 ${cur.trainingDays}일${cur.partial ? ' · 부분 기간' : ''}</p>
         <dl>
-          <dt>환산 결석</dt><dd class="tnum">${cur.converted}일 (결석 ${cur.absent} · 지각 ${cur.late} · 조퇴 ${cur.early})</dd>
-          <dt>남은 결석 가능</dt><dd class="tnum strong ${tone(cur.remainingAbsences >= 0)}">${cur.remainingAbsences}일</dd>
-          <dt>다음 결석까지</dt><dd class="tnum">지각·조퇴 ${cur.lateUntilNext}회</dd>
+          <dt>결석 횟수</dt><dd class="tnum strong ${cur.converted ? 'bad' : ''}">${cur.converted}일 <span class="sub">(${breakdown(cur)})</span></dd>
         </dl>
+        <p class="note">지각·조퇴는 1회부터 결석 1회로, 이후 3회마다 1회씩 더해 계산합니다.</p>
       </section>
       <section class="duo">
         <div class="duo-card">
           <span class="k">전체 과정 출석률</span>
           <strong class="tnum ${course.ok ? '' : 'bad'}">${pct(course.rate)}</strong>
-          <span class="s tnum">훈련 ${course.trainingDays}일 · 결석 가능 ${course.remainingAbsences}일</span>
+          <span class="s tnum">${breakdown(course)}</span>
         </div>
         <div class="duo-card">
           <span class="k">잔여 연차</span>
@@ -91,11 +100,16 @@
           <h3>전체 과정</h3>
           <span class="tag ${tone(course.ok)}">${course.ok ? 'PASS · 80%+' : 'BELOW 80%'}</span>
         </div>
+        <div class="course-rate">
+          <span class="k">전체 출석률 <span class="range tnum">(${esc(courseRange)})</span></span>
+          <strong class="big-rate tnum ${tone(course.ok)}">${pct(course.rate)}</strong>
+        </div>
         <dl>
-          <dt>전체 출석률</dt><dd class="tnum strong">${pct(course.rate)}</dd>
-          <dt>남은 결석 가능</dt><dd class="tnum ${course.remainingAbsences < 0 ? 'bad' : ''}">${course.remainingAbsences}일</dd>
+          <dt>결석 현황</dt><dd class="tnum">${breakdown(course)}</dd>
+          <dt>환산 결석</dt><dd class="tnum strong ${course.converted ? 'bad' : ''}">${course.converted}일</dd>
           <dt>총 훈련일</dt><dd class="tnum">${course.trainingDays}일</dd>
         </dl>
+        <p class="note">전체 과정은 기간 구분 없이 지각·조퇴를 모두 합산해 환산합니다.</p>
       </section>
       <section class="wide-only">
         <div class="ledger-head">

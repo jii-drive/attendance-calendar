@@ -229,6 +229,13 @@ button.cell:hover { background: var(--paper-subtle); color: var(--ink); border-c
 .leave-grid span { display: block; font-size: 11px; color: var(--ink-muted); }
 .leave-grid strong { font-size: 14px; font-weight: 600; }
 .ledger .note { margin: 8px 0 0; font-size: 11px; color: var(--ink-faint); }
+.ledger dd .sub { font-weight: 400; color: var(--ink-muted); }
+.ledger dd.bad .sub { color: var(--ink-muted); }
+.now-tag { margin-left: 4px; padding: 1px 6px; font-size: 10px; font-weight: 500; vertical-align: 2px; color: var(--seal); background: var(--seal-soft); border: 1px solid rgba(20, 83, 60, .3); }
+.course-rate { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.course-rate .k { font-size: 13px; color: var(--ink-muted); }
+.ledger .course-rate .range { margin: 0; }
+.period-table tr.shown td { background: var(--paper-subtle); }
 .warning { margin: 8px 0 0; font-size: 12px; font-weight: 500; color: var(--absent); }
 .ledger .duo { display: none; }
 .duo-card { padding: 12px; background: var(--paper-subtle); border: 1px solid var(--rule); min-width: 0; }
@@ -333,6 +340,20 @@ button.danger-outline:hover { color: var(--absent); border-color: rgba(185, 56, 
 .status-menu button.current { font-weight: 600; }
 .status-menu button.current::after { content: "✓"; margin-left: auto; padding-left: 16px; color: var(--seal); }
 .menu-backdrop { display: none; }
+.note-peek {
+  position: fixed; z-index: 45; width: max-content; max-width: 260px; padding: 10px 12px;
+  display: flex; flex-direction: column; gap: 4px; pointer-events: none;
+  background: var(--paper-card); border: 1px solid var(--rule-strong); border-left: 2px solid var(--ink-muted);
+  box-shadow: 0 8px 24px rgba(26, 27, 30, .12);
+  animation: surface-enter var(--enter);
+}
+.note-peek[hidden] { display: none; }
+.peek-title { font-size: 11px; font-weight: 500; color: var(--ink-faint); }
+.peek-meta { font-size: 11px; color: var(--ink-muted); }
+.peek-body {
+  display: -webkit-box; -webkit-line-clamp: 10; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: 13px; line-height: 19px; color: var(--ink); white-space: pre-line; overflow-wrap: anywhere;
+}
 .menu-sep { height: 1px; margin: 4px 0; background: var(--rule); }
 .status-menu .note-icon { width: 8px; margin-right: 6px; font-size: 11px; color: var(--ink-faint); }
 .status-menu button.menu-note { max-width: 240px; padding: 8px 12px; }
